@@ -1,0 +1,32 @@
+{
+  "name": "lumin-marketing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LUMIN Marketing — marketing em piloto automático: URL → Brand DNA → ads, posts, reels, emails e SEO.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@netlify/functions": "^6.1.2",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
+    "cheerio": "^1.2.0",
+    "next": "15.5.29",
+    "openai": "^7.65.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@netlify/plugin-nextjs": "^5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.0"
+  }
+}
