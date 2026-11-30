@@ -43,7 +43,7 @@ export const POST = handle(async (req: Request) => {
     }
     case 'video':
       type = 'gen_video';
-      payload = { method: b.method ?? 'create', idea: b.note ?? b.idea ?? null, productId: b.productId ?? null, refId: b.refId ?? null, imageUrl: b.imageUrl ?? null, sourceUrl: b.sourceUrl ?? null, parentId: b.assetId ?? null, language: lang, actor: b.actor ?? null, seconds: b.seconds ?? 5 };
+      payload = { method: b.method ?? 'create', idea: b.note ?? b.idea ?? null, productId: b.productId ?? null, refId: b.refId ?? null, imageUrl: b.imageUrl ?? null, sourceUrl: b.sourceUrl ?? null, parentId: b.assetId ?? null, language: lang, actor: b.actor ?? null, seconds: b.seconds ?? 5, engine: b.engine ?? null };
       break;
     case 'email':
       type = 'gen_email';

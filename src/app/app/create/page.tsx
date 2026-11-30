@@ -144,7 +144,19 @@ function Create() {
               <Select value={f.theme ?? ''} onChange={(e) => set('theme', e.target.value || undefined)} options={[{ value: '', label: 'Tema auto' }, ...['light', 'dark', 'brand'].map((v) => ({ value: v, label: v }))]} />
             </div>
           )}
-          {t === 'video' && <Field label="Duração"><Select value={String(f.seconds ?? 5)} onChange={(e) => set('seconds', Number(e.target.value))} options={[{ value: '5', label: '5 segundos' }, { value: '10', label: '10 segundos' }]} /></Field>}
+          {t === 'video' && (
+            <Field label="Motor" hint="Wan 2.2 é o predefinido. Os motores com som geram a voz no próprio vídeo.">
+              <Select value={f.engine ?? ''} onChange={(e) => set('engine', e.target.value || null)} options={[
+                { value: '', label: 'Wan 2.2 (open source)' },
+                { value: 'ltx', label: 'LTX-2.3 Fast · som · 1080p' },
+                { value: 'grok', label: 'Grok Imagine · som · barato' },
+                { value: 'kling-std', label: 'Kling 3.0 Standard · som' },
+                { value: 'kling-pro', label: 'Kling 3.0 Pro · som · topo' },
+                { value: 'veo', label: 'Veo 3.1 Fast · som · 8s' },
+              ]} />
+            </Field>
+          )}
+          {t === 'video' && <Field label="Duração"><Select value={String(f.seconds ?? 5)} onChange={(e) => set('seconds', Number(e.target.value))} options={[{ value: '5', label: '5 segundos' }, { value: '8', label: '8 segundos' }, { value: '10', label: '10 segundos' }]} /></Field>}
           {t === 'blog' && <Field label="Palavras"><Input type="number" min={500} max={3000} step={100} value={f.words ?? 1200} onChange={(e) => set('words', Number(e.target.value))} /></Field>}
           <Field label="Língua">
             <Select value={f.language} onChange={(e) => set('language', e.target.value)} options={[{ value: '', label: 'Língua da marca' }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.name }))]} />
