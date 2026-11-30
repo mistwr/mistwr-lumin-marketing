@@ -2,7 +2,7 @@
 
 Marketing em piloto automático para pequenos negócios: **cola o URL → Brand DNA → auditoria e estratégia → ideias todas as noites → swipe no telemóvel → publica e mede.**
 
-Stack: Next.js 15 · Supabase (Postgres, Auth, Storage) · Netlify (site + worker em background + cron) · OpenAI (texto, imagem, voz) · fal.ai (vídeo).
+Stack: Next.js 15 · Supabase (Postgres, Auth, Storage) · Netlify (site + worker em background + cron) · OpenAI (texto, imagem, voz) · Wan 2.2 no fal.ai (vídeo).
 
 ## O que faz
 
@@ -12,7 +12,7 @@ Stack: Next.js 15 · Supabase (Postgres, Auth, Storage) · Netlify (site + worke
 | Auditoria e estratégia | Pontuação 0-100, lacunas, canais, pilares de conteúdo e plano de 4 semanas. |
 | Clone | Referência (36 formatos vencedores, upload próprio, criativo da biblioteca ou anúncio de concorrente) → a IA analisa a imagem → prompts com a tua marca → imagem com o produto real e o logo. |
 | Imagem | Criar, Clone, URL → imagem, carrossel, variações, editar com instrução, traduzir mantendo o design (mais de 99 línguas). |
-| Vídeo | Criar, UGC (pessoa a falar), imagem → vídeo, URL → vídeo, clone, variações, tradução. Voz OpenAI. |
+| Vídeo | Wan 2.2: criar, UGC (pessoa a falar com lábios sincronizados, speech-to-video), imagem → vídeo, URL → vídeo, clone, variações, tradução. Voz OpenAI. |
 | Email | Criar, Swipe (4 opções), clone (template ou print), URL → email, variações, tradução. 6 layouts × 3 temas = 18 combinações. Envio por Resend. |
 | SEO e blog | Keywords reais do Google Suggest (+ DataForSEO opcional), clusters, artigos completos com FAQ e meta, capa. Publicação no WordPress ou por webhook. |
 | Concorrentes | Procura anunciantes na Meta Ad Library, puxa os anúncios ativos (com dias ativos) e clona a ideia com a tua marca. |
@@ -47,7 +47,7 @@ URL ─► scan (scrape + Brand DNA) ─► audit + keywords + 1.º lote
 cron (10 min) ─► publicações vencidas · lote 2h · agendar 3h · métricas 6h · relatórios 7h · concorrentes à segunda · tarefas
 jobs (Postgres, SKIP LOCKED) ─► worker-background (Netlify, 15 min, 4 em paralelo)
 gen_images ─► conceitos (LLM + visão da referência) ─► render_image (gpt-image com produto + logo + referência)
-gen_video ─► roteiro ─► frame inicial ─► fal.ai ─► voz + junção ─► storage
+gen_video ─► roteiro ─► frame inicial ─► Wan 2.2 (i2v + voz junta | UGC: voz → speech-to-video) ─► storage
 métricas ─► score das referências e dos ângulos ─► o lote seguinte escolhe melhor
 ```
 
@@ -55,4 +55,4 @@ Sem Netlify (por exemplo localmente), o botão **Canais & conta → Processar ag
 
 ## Custos variáveis (estimativa)
 
-O texto custa cêntimos. O grosso é a imagem (`OPENAI_IMAGE_QUALITY=medium` é o equilíbrio) e o vídeo (fal.ai, por segundo). Com um lote de 12 ideias por noite, o custo de cada cliente depende sobretudo de quantas imagens e vídeos geras. Confirma os preços atuais nas páginas da OpenAI e do fal.ai.
+O texto custa cêntimos. O grosso é a imagem (`OPENAI_IMAGE_QUALITY=medium` é o equilíbrio) e o vídeo. Wan 2.2 no fal.ai: imagem/texto → vídeo ~0,04–0,08 $ por segundo (480p–720p); UGC speech-to-video ~0,10–0,20 $ por segundo. O Wan é Apache 2.0: no futuro dá para correr no teu próprio GPU e o custo de vídeo cai para zero. Com um lote de 12 ideias por noite, o custo de cada cliente depende sobretudo de quantas imagens e vídeos geras. Confirma os preços atuais nas páginas da OpenAI e do fal.ai.

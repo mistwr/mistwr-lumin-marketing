@@ -8,15 +8,35 @@ import { loadBrand } from './image';
 import type { Product, Ref } from '../types';
 
 /*
- * Vídeo: a API Sora da OpenAI foi encerrada em set/2026, por isso o vídeo usa a fila do fal.ai
- * (Kling, Veo, Wan, Seedance… escolhes o modelo por variável de ambiente).
- * O roteiro, a imagem inicial e a voz continuam na OpenAI.
+ * Vídeo com Wan 2.2 (Alibaba, open source Apache 2.0) através da fila do fal.ai.
+ * A API Sora da OpenAI foi encerrada em set/2026. O roteiro, a imagem inicial e a voz continuam na OpenAI.
+ *  - imagem → vídeo:  fal-ai/wan/v2.2-a14b/image-to-video
+ *  - texto → vídeo:   fal-ai/wan/v2.2-a14b/text-to-video
+ *  - UGC (fala):      fal-ai/wan/v2.2-14b/speech-to-video  (lábios sincronizados com a voz TTS)
+ * Os modelos trocam-se por variáveis de ambiente; se o modelo não for Wan, usa o formato genérico (duration/aspect_ratio).
  */
 const FAL = 'https://queue.fal.run';
-const I2V = () => process.env.FAL_I2V_MODEL || 'fal-ai/kling-video/v2.1/standard/image-to-video';
-const T2V = () => process.env.FAL_T2V_MODEL || 'fal-ai/kling-video/v2.1/standard/text-to-video';
+const I2V = () => process.env.FAL_I2V_MODEL || 'fal-ai/wan/v2.2-a14b/image-to-video';
+const T2V = () => process.env.FAL_T2V_MODEL || 'fal-ai/wan/v2.2-a14b/text-to-video';
+const S2V = () => process.env.FAL_S2V_MODEL || 'fal-ai/wan/v2.2-14b/speech-to-video';
 const MERGE = () => process.env.FAL_MERGE_MODEL || 'fal-ai/ffmpeg-api/merge-audio-video';
 const NATIVE_AUDIO = () => process.env.FAL_NATIVE_AUDIO === 'true';
+const RES = () => (process.env.FAL_VIDEO_RESOLUTION as '480p' | '580p' | '720p') || '720p';
+const NEGATIVE = 'blurry, distorted hands, extra fingers, warped text, watermark, logo artifacts, flicker, low quality';
+
+/** Entrada certa para cada família de modelo. Wan conta em frames (16 fps). */
+function videoInput(model: string, o: { prompt: string; image_url?: string; seconds: number; audio_url?: string }) {
+  if (model.includes('/wan/')) {
+    const fps = 16;
+    if (model.includes('speech-to-video')) {
+      const frames = Math.max(40, Math.min(120, Math.round((o.seconds * fps) / 4) * 4));
+      return { prompt: o.prompt, image_url: o.image_url, audio_url: o.audio_url, num_frames: frames, frames_per_second: fps, resolution: RES(), negative_prompt: NEGATIVE };
+    }
+    const frames = Math.max(17, Math.min(161, o.seconds * fps + 1));
+    return { prompt: o.prompt, ...(o.image_url ? { image_url: o.image_url } : {}), num_frames: frames, frames_per_second: fps, resolution: RES(), aspect_ratio: '9:16', negative_prompt: NEGATIVE, video_quality: 'high' };
+  }
+  return { prompt: o.prompt, ...(o.image_url ? { image_url: o.image_url } : {}), ...(o.audio_url ? { audio_url: o.audio_url } : {}), duration: String(o.seconds), aspect_ratio: '9:16' };
+}
 
 async function falSubmit(model: string, input: Record<string, unknown>) {
   if (!process.env.FAL_KEY) throw new Error('Falta FAL_KEY para gerar vídeo');
@@ -128,13 +148,17 @@ export async function advanceVideo(assetId: string): Promise<{ retryInSec?: numb
       });
       start = await upload(`${brand.id}/vframe-${rid()}.png`, buf, 'image/png');
     }
+    const seconds = Number(copy.seconds ?? 5);
+    // UGC: voz primeiro, depois a pessoa fala com os lábios sincronizados
+    if (a.method === 'ugc' && copy.voiceover && !NATIVE_AUDIO()) {
+      const mp3 = await speak(copy.voiceover);
+      const audio = await upload(`${brand.id}/vo-${rid()}.mp3`, mp3, 'audio/mpeg');
+      const job = await falSubmit(S2V(), videoInput(S2V(), { prompt: `${copy.motion_prompt} The person speaks naturally to the phone camera.`, image_url: start, seconds, audio_url: audio }));
+      await db().from('assets').update({ copy: { ...copy, start_image: start, audio, stage: 'submitted', has_audio: true, fal: job }, media: [] }).eq('id', assetId);
+      return { retryInSec: 60 };
+    }
     const speech = NATIVE_AUDIO() ? ` The person says in ${a.language}: "${copy.voiceover}"` : '';
-    const job = await falSubmit(I2V(), {
-      prompt: `${copy.motion_prompt}${speech}`,
-      image_url: start,
-      duration: String(copy.seconds ?? 5),
-      aspect_ratio: '9:16',
-    });
+    const job = await falSubmit(I2V(), videoInput(I2V(), { prompt: `${copy.motion_prompt}${speech}`, image_url: start, seconds }));
     await db().from('assets').update({ copy: { ...copy, start_image: start, stage: 'submitted', fal: job }, media: [] }).eq('id', assetId);
     return { retryInSec: 45 };
   }
@@ -142,7 +166,7 @@ export async function advanceVideo(assetId: string): Promise<{ retryInSec?: numb
   if (copy.stage === 'submitted') {
     const r = await falPoll(copy.fal);
     if (!r.done) return { retryInSec: 30 };
-    if (!NATIVE_AUDIO() && copy.voiceover) {
+    if (!NATIVE_AUDIO() && !copy.has_audio && copy.voiceover) {
       const mp3 = await speak(copy.voiceover);
       const audio = await upload(`${brand.id}/vo-${rid()}.mp3`, mp3, 'audio/mpeg');
       const merge = await falSubmit(MERGE(), { video_url: r.url, audio_url: audio });
@@ -170,7 +194,7 @@ export async function advanceVideo(assetId: string): Promise<{ retryInSec?: numb
 
   // texto → vídeo puro (sem imagem inicial)
   if (copy.stage === 't2v') {
-    const job = await falSubmit(T2V(), { prompt: copy.motion_prompt, duration: String(copy.seconds ?? 5), aspect_ratio: '9:16' });
+    const job = await falSubmit(T2V(), videoInput(T2V(), { prompt: copy.motion_prompt, seconds: Number(copy.seconds ?? 5) }));
     await db().from('assets').update({ copy: { ...copy, stage: 'submitted', fal: job } }).eq('id', assetId);
     return { retryInSec: 45 };
   }
