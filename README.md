@@ -13,6 +13,7 @@ Stack: Next.js 15 · Supabase (Postgres, Auth, Storage) · Netlify (site + worke
 | Clone | Referência (36 formatos vencedores, upload próprio, criativo da biblioteca ou anúncio de concorrente) → a IA analisa a imagem → prompts com a tua marca → imagem com o produto real e o logo. |
 | Imagem | Criar, Clone, URL → imagem, carrossel, variações, editar com instrução, traduzir mantendo o design (mais de 99 línguas). |
 | Vídeo | 6 motores, os mesmos do LUMIN Studio e com a mesma FAL_KEY: Wan 2.2 (predefinido), LTX-2.3, Grok Imagine, Kling 3.0 Standard e Pro, Veo 3.1. Criar, UGC (pessoa a falar com lábios sincronizados, speech-to-video), imagem → vídeo, URL → vídeo, clone, variações, tradução. Voz OpenAI. |
+| Anúncio multi-cena | Do LUMIN Studio: guião → ator com cara fixa (Nano Banana Pro) → cada cena com o mesmo ator, o produto e o logo (Nano Banana Pro Edit) → vídeo por cena → voz ElevenLabs ou OpenAI por cena → montagem final. Dá para refazer uma cena sozinha. Edição e prolongamento de vídeos com o Grok Imagine. |
 | Email | Criar, Swipe (4 opções), clone (template ou print), URL → email, variações, tradução. 6 layouts × 3 temas = 18 combinações. Envio por Resend. |
 | SEO e blog | Keywords reais do Google Suggest (+ DataForSEO opcional), clusters, artigos completos com FAQ e meta, capa. Publicação no WordPress ou por webhook. |
 | Concorrentes | Procura anunciantes na Meta Ad Library, puxa os anúncios ativos (com dias ativos) e clona a ideia com a tua marca. |

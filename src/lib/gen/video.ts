@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { askJSON, generateImage, speak } from '../ai';
+import { askJSON, generateImage } from '../ai';
+import { voiceUrl, falSubmit as falQueue, GROK_EDIT, GROK_EXTEND } from '../fal';
+import { advanceStory } from './story';
 import { brandContext } from '../dna';
 import { db } from '../supabase/admin';
 import { mirror, upload, rid } from '../storage';
@@ -107,6 +109,7 @@ export async function createVideoAsset(opts: {
   actor?: string | null;      // UGC: descrição do ator
   seconds?: number;
   engine?: string | null;    // wan | ltx | grok | kling-std | kling-pro | veo
+  voice?: string | null;     // voz ElevenLabs (Aria, Roger…) ou OpenAI (alloy, nova…)
 }) {
   const brand = await loadBrand(opts.brandId);
   const product = opts.productId ? (await db().from('products').select('*').eq('id', opts.productId).single()).data as Product : null;
@@ -138,7 +141,7 @@ export async function createVideoAsset(opts: {
   const { data } = await db().from('assets').insert({
     brand_id: brand.id, kind: 'video', status: 'generating', method: opts.method,
     title: s.title, caption: s.caption, hashtags: s.hashtags.map((h) => h.replace(/^#?/, '#')),
-    copy: { hook: s.hook, voiceover: s.voiceover, start_frame_prompt: s.start_frame_prompt, motion_prompt: s.motion_prompt, seconds: opts.seconds ?? 5, start_image: opts.imageUrl ?? null, stage: 'start', engine: opts.engine ?? parent?.copy?.engine ?? process.env.FAL_VIDEO_ENGINE ?? 'wan' },
+    copy: { hook: s.hook, voiceover: s.voiceover, start_frame_prompt: s.start_frame_prompt, motion_prompt: s.motion_prompt, seconds: opts.seconds ?? 5, start_image: opts.imageUrl ?? null, stage: 'start', engine: opts.engine ?? parent?.copy?.engine ?? process.env.FAL_VIDEO_ENGINE ?? 'wan', voice: opts.voice ?? parent?.copy?.voice ?? null },
     prompt: s.motion_prompt, language: lang, aspect: 'story', product_id: product?.id ?? null, ref_id: ref?.id ?? null, parent_id: parent?.id ?? null,
   }).select('id').single();
   return data!.id as string;
@@ -151,6 +154,7 @@ export async function createVideoAsset(opts: {
 export async function advanceVideo(assetId: string): Promise<{ retryInSec?: number }> {
   const { data: a } = await db().from('assets').select('*').eq('id', assetId).single();
   if (!a) throw new Error('Asset não existe');
+  if (a.method === 'story') return advanceStory(assetId);
   const copy = { ...(a.copy ?? {}) } as Record<string, any>;
   const brand = await loadBrand(a.brand_id);
 
@@ -172,8 +176,7 @@ export async function advanceVideo(assetId: string): Promise<{ retryInSec?: numb
     const eng = engineOf(copy.engine);
     // UGC num motor sem voz (Wan): voz OpenAI primeiro → speech-to-video com lábios sincronizados
     if (a.method === 'ugc' && copy.voiceover && !eng.audio) {
-      const mp3 = await speak(copy.voiceover);
-      const audio = await upload(`${brand.id}/vo-${rid()}.mp3`, mp3, 'audio/mpeg');
+      const audio = await voiceUrl(copy.voiceover, brand.id, copy.voice);
       const job = await falSubmit(S2V(), { prompt: `${copy.motion_prompt} The person speaks naturally to the phone camera.`, image_url: start, audio_url: audio, num_frames: clamp(Math.round((seconds * 16) / 4) * 4, 40, 120), frames_per_second: 16, resolution: RES(), negative_prompt: NEGATIVE });
       await db().from('assets').update({ copy: { ...copy, start_image: start, audio, stage: 'submitted', has_audio: true, fal: job }, media: [] }).eq('id', assetId);
       return { retryInSec: 60 };
@@ -189,8 +192,7 @@ export async function advanceVideo(assetId: string): Promise<{ retryInSec?: numb
     const r = await falPoll(copy.fal);
     if (!r.done) return { retryInSec: 30 };
     if (!copy.has_audio && copy.voiceover) {
-      const mp3 = await speak(copy.voiceover);
-      const audio = await upload(`${brand.id}/vo-${rid()}.mp3`, mp3, 'audio/mpeg');
+      const audio = await voiceUrl(copy.voiceover, brand.id, copy.voice);
       const merge = await falSubmit(MERGE(), { video_url: r.url, audio_url: audio });
       await db().from('assets').update({ copy: { ...copy, stage: 'merging', fal: merge, raw_video: r.url, audio } }).eq('id', assetId);
       return { retryInSec: 20 };
@@ -222,4 +224,20 @@ export async function advanceVideo(assetId: string): Promise<{ retryInSec?: numb
     return { retryInSec: 45 };
   }
   return {};
+}
+
+/** Editar (instrução) ou prolongar um vídeo existente com o Grok Imagine — como no Studio. */
+export async function editOrExtendVideo(opts: { assetId: string; mode: 'edit' | 'extend'; instruction: string; seconds?: number }) {
+  const { data: a } = await db().from('assets').select('*').eq('id', opts.assetId).single();
+  if (!a?.media?.[0]) throw new Error('O vídeo original ainda não está pronto');
+  const job = opts.mode === 'edit'
+    ? await falQueue(GROK_EDIT, { prompt: opts.instruction.slice(0, 2500), video_url: a.media[0], resolution: 'auto' })
+    : await falQueue(GROK_EXTEND, { prompt: opts.instruction.slice(0, 2500), video_url: a.media[0], duration: Math.max(2, Math.min(10, Math.round(opts.seconds ?? 6))) });
+  const { data } = await db().from('assets').insert({
+    brand_id: a.brand_id, kind: 'video', status: 'generating', method: opts.mode === 'edit' ? 'edit' : 'extend', parent_id: a.id,
+    title: a.title, caption: a.caption, hashtags: a.hashtags, language: a.language, aspect: a.aspect, angle: a.angle, product_id: a.product_id,
+    copy: { ...(a.copy ?? {}), stage: 'submitted', has_audio: true, fal: job, instruction: opts.instruction },
+    prompt: opts.instruction,
+  }).select('id').single();
+  return data!.id as string;
 }

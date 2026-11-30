@@ -94,7 +94,20 @@ export function AssetModal({ a, onClose, onChange }: { a: A | null; onClose: () 
             {a.kind === 'email' && <button className="text-xs text-lumin underline" onClick={() => navigator.clipboard.writeText(a.html ?? '')}>Copiar HTML</button>}
             {a.kind === 'blog' && <button className="text-xs text-lumin underline" onClick={() => navigator.clipboard.writeText(a.markdown ?? '')}>Copiar markdown</button>}
           </div>
-          <div className="text-xs text-mute font-mono">{a.method} · {a.angle ?? '—'} · {fmtDate(a.created_at)}</div>
+          <div className="text-xs text-mute font-mono">{a.method} · {a.copy?.engine ?? a.angle ?? '—'} · {fmtDate(a.created_at)}</div>
+          {a.method === 'story' && a.copy?.board?.scenes && (
+            <div className="space-y-2 pt-2">
+              <div className="text-xs font-mono text-mute uppercase">Cenas {a.status === 'generating' ? `· ${a.copy.stage}` : ''}</div>
+              {a.copy.actor_image && <div className="flex items-center gap-2 text-xs text-mute"><img src={a.copy.actor_image} className="w-10 h-14 rounded object-cover" alt="" />Ator: {a.copy.board.actor?.name}</div>}
+              {a.copy.board.scenes.map((sc: any, i: number) => (
+                <div key={i} className="flex gap-2 items-start border border-line rounded-lg p-2">
+                  {a.copy.frames?.[i] ? <img src={a.copy.frames[i]} className="w-12 h-20 rounded object-cover" alt="" /> : <div className="w-12 h-20 rounded bg-panel2" />}
+                  <div className="flex-1 text-xs"><b>{i + 1}. {sc.title}</b><div className="text-mute italic">“{sc.voiceover}”</div></div>
+                  {a.status === 'ready' && a.copy.frames?.[i] && <button className="text-xs text-lumin" onClick={() => create({ type: 'redo_scene', assetId: a.id, index: i }, `A refazer a cena ${i + 1}…`)}>refazer</button>}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="space-y-4">
@@ -163,6 +176,15 @@ export function AssetModal({ a, onClose, onChange }: { a: A | null; onClose: () 
                     <Button variant="soft" busy={busy} disabled={!sel.length || a.status !== 'ready'} onClick={() => run(() => api('/api/calendar', { body: { assetId: a.id, channelIds: sel, now: true } }), 'A publicar agora…').then(onChange)}>Publicar já</Button>
                   </div>
                 </>
+              )}
+              {a.kind === 'video' && a.media?.[0] && (
+                <Field label="Editar ou prolongar o vídeo (Grok Imagine)" hint='Ex.: "muda o fundo para uma praia", "continua com o produto em close-up"'>
+                  <div className="flex gap-2 flex-wrap">
+                    <Input value={instr} onChange={(e) => setInstr(e.target.value)} placeholder="Instrução" className="flex-1 min-w-[180px]" />
+                    <Button variant="soft" busy={busy} disabled={!instr} onClick={() => create({ type: 'video_edit', mode: 'edit', assetId: a.id, instruction: instr }, 'A editar o vídeo…')}>Editar</Button>
+                    <Button variant="soft" busy={busy} disabled={!instr} onClick={() => create({ type: 'video_edit', mode: 'extend', assetId: a.id, instruction: instr, seconds: 6 }, 'A prolongar o vídeo…')}>Prolongar</Button>
+                  </div>
+                </Field>
               )}
               {isVisual || a.kind === 'video' ? <a href={`/app/ads?asset=${a.id}`} className="block text-sm text-lumin underline">Usar este criativo num anúncio Meta →</a> : null}
             </>

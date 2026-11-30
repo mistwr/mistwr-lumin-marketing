@@ -43,7 +43,19 @@ export const POST = handle(async (req: Request) => {
     }
     case 'video':
       type = 'gen_video';
-      payload = { method: b.method ?? 'create', idea: b.note ?? b.idea ?? null, productId: b.productId ?? null, refId: b.refId ?? null, imageUrl: b.imageUrl ?? null, sourceUrl: b.sourceUrl ?? null, parentId: b.assetId ?? null, language: lang, actor: b.actor ?? null, seconds: b.seconds ?? 5, engine: b.engine ?? null };
+      payload = { method: b.method ?? 'create', idea: b.note ?? b.idea ?? null, productId: b.productId ?? null, refId: b.refId ?? null, imageUrl: b.imageUrl ?? null, sourceUrl: b.sourceUrl ?? null, parentId: b.assetId ?? null, language: lang, actor: b.actor ?? null, seconds: b.seconds ?? 5, engine: b.engine ?? null, voice: b.voice ?? null };
+      break;
+    case 'story':
+      type = 'gen_story';
+      payload = { idea: b.note ?? b.idea ?? null, productId: b.productId ?? null, scenes: Math.min(Number(b.scenes ?? 4), 8), engine: b.engine ?? null, language: lang, voice: b.voice ?? null, actor: b.actor ?? null, seconds: b.seconds ?? 5 };
+      break;
+    case 'video_edit':
+      type = 'video_edit';
+      payload = { assetId: b.assetId, mode: b.mode === 'extend' ? 'extend' : 'edit', instruction: b.instruction ?? b.note ?? '', seconds: b.seconds ?? 6 };
+      break;
+    case 'redo_scene':
+      type = 'redo_scene';
+      payload = { assetId: b.assetId, index: Number(b.index ?? 0), motion: b.motion ?? null };
       break;
     case 'email':
       type = 'gen_email';

@@ -15,6 +15,7 @@ const METHODS: Record<T, { value: string; label: string; hint: string }[]> = {
   ],
   carousel: [{ value: 'create', label: 'Carrossel', hint: 'Vários slides coerentes: gancho, valor e CTA.' }],
   video: [
+    { value: 'story', label: 'Anúncio multi-cena', hint: 'Várias cenas com o MESMO ator do princípio ao fim, o teu produto e logo, voz em cada cena e montagem final automática.' },
     { value: 'create', label: 'Criar', hint: 'Reel de 5-10s a partir de uma ideia, com voz.' },
     { value: 'ugc', label: 'UGC', hint: 'Pessoa "real" a falar do produto para a câmara.' },
     { value: 'image_to_video', label: 'Imagem → vídeo', hint: 'Anima uma imagem tua ou da biblioteca.' },
@@ -61,7 +62,7 @@ function Create() {
   };
 
   const submit = () => run(async () => {
-    const body: Record<string, unknown> = { type: t, method: m, ...f, language: f.language || undefined };
+    const body: Record<string, unknown> = { type: t === 'video' && m === 'story' ? 'story' : t, method: m, ...f, language: f.language || undefined };
     if (t === 'video' && m === 'image_to_video' && !f.imageUrl) throw new Error('Carrega a imagem a animar');
     if (needsRef && !f.refId && !(t === 'email' && f.screenshotUrl)) throw new Error('Escolhe uma referência');
     if ((m === 'url') && !f.sourceUrl) throw new Error('Cola o link');
@@ -113,7 +114,7 @@ function Create() {
                 </label>
               </Field>
             )}
-            {t === 'video' && m === 'ugc' && <Field label="Ator" hint="Quem fala no vídeo"><Input value={f.actor ?? ''} onChange={(e) => set('actor', e.target.value)} placeholder="ex.: mulher 30 anos, cozinha, descontraída" /></Field>}
+            {t === 'video' && (m === 'ugc' || m === 'story') && <Field label="Ator" hint="Quem aparece e fala. A cara fica igual em todas as cenas."><Input value={f.actor ?? ''} onChange={(e) => set('actor', e.target.value)} placeholder="ex.: mulher 30 anos, cabelo castanho, camisola verde" /></Field>}
             <Field label={t === 'email' || t === 'blog' ? 'Tema / campanha' : 'Ideia ou instruções (opcional)'}>
               <Textarea value={f.note ?? ''} onChange={(e) => set('note', e.target.value)} placeholder={t === 'email' ? 'ex.: Black Friday, -20% em tudo até domingo' : 'ex.: tom divertido, foco no preço, para o Natal'} />
             </Field>
@@ -156,7 +157,18 @@ function Create() {
               ]} />
             </Field>
           )}
-          {t === 'video' && <Field label="Duração"><Select value={String(f.seconds ?? 5)} onChange={(e) => set('seconds', Number(e.target.value))} options={[{ value: '5', label: '5 segundos' }, { value: '8', label: '8 segundos' }, { value: '10', label: '10 segundos' }]} /></Field>}
+          {t === 'video' && m === 'story' && <Field label="Cenas"><Input type="number" min={2} max={8} value={f.scenes ?? 4} onChange={(e) => set('scenes', Number(e.target.value))} /></Field>}
+          {t === 'video' && (
+            <Field label="Voz" hint="Só conta nos motores sem som nativo (Wan). ElevenLabs fala pt-PT.">
+              <Select value={f.voice ?? ''} onChange={(e) => set('voice', e.target.value || null)} options={[
+                { value: '', label: 'Automática' },
+                ...['Aria', 'Sarah', 'Laura', 'Charlotte', 'Alice', 'Matilda', 'Jessica', 'Lily'].map((v) => ({ value: v, label: `${v} · ElevenLabs (feminina)` })),
+                ...['Roger', 'Charlie', 'George', 'Callum', 'Liam', 'Will', 'Eric', 'Chris', 'Brian', 'Daniel', 'Bill', 'River'].map((v) => ({ value: v, label: `${v} · ElevenLabs (masculina)` })),
+                ...['alloy', 'nova', 'shimmer', 'onyx', 'echo'].map((v) => ({ value: v, label: `${v} · OpenAI` })),
+              ]} />
+            </Field>
+          )}
+          {t === 'video' && <Field label={m === 'story' ? 'Duração de cada cena' : 'Duração'}><Select value={String(f.seconds ?? 5)} onChange={(e) => set('seconds', Number(e.target.value))} options={[{ value: '5', label: '5 segundos' }, { value: '8', label: '8 segundos' }, { value: '10', label: '10 segundos' }]} /></Field>}
           {t === 'blog' && <Field label="Palavras"><Input type="number" min={500} max={3000} step={100} value={f.words ?? 1200} onChange={(e) => set('words', Number(e.target.value))} /></Field>}
           <Field label="Língua">
             <Select value={f.language} onChange={(e) => set('language', e.target.value)} options={[{ value: '', label: 'Língua da marca' }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.name }))]} />

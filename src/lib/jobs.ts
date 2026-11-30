@@ -1,7 +1,8 @@
 import { db } from './supabase/admin';
 import { scanBrand, auditBrand } from './dna';
 import { createImageAssets, renderImageAsset, variations, translateImage, createCarousel, renderCarouselSlide } from './gen/image';
-import { createVideoAsset, advanceVideo } from './gen/video';
+import { createVideoAsset, advanceVideo, editOrExtendVideo } from './gen/video';
+import { createStoryAd, redoScene } from './gen/story';
 import { createEmails, renderEmailHero } from './gen/email';
 import { createBlogPost, renderBlogCover, researchKeywords } from './gen/blog';
 import { syncCompetitor } from './publish/meta';
@@ -13,7 +14,7 @@ import { runInstruction } from './chat';
 
 export type JobType =
   | 'scan' | 'audit' | 'gen_images' | 'render_image' | 'gen_carousel' | 'render_slide' | 'variations' | 'translate_image'
-  | 'gen_video' | 'video_step' | 'gen_email' | 'email_hero' | 'gen_blog' | 'blog_cover' | 'research_keywords'
+  | 'gen_video' | 'gen_story' | 'video_edit' | 'redo_scene' | 'video_step' | 'gen_email' | 'email_hero' | 'gen_blog' | 'blog_cover' | 'research_keywords'
   | 'sync_competitor' | 'publish' | 'launch_campaign' | 'metrics' | 'report' | 'nightly' | 'schedule' | 'task';
 
 export interface Job { id: string; org_id: string | null; brand_id: string | null; type: JobType; payload: any; attempts: number; max_attempts: number }
@@ -85,9 +86,24 @@ async function run(job: Job): Promise<unknown> {
       await enqueue('video_step', { assetId: id }, { ...ctx, maxAttempts: 2 });
       return { id };
     }
+    case 'gen_story': {
+      const id = await createStoryAd({ brandId: b, ...p });
+      await enqueue('video_step', { assetId: id }, { ...ctx, maxAttempts: 2 });
+      return { id };
+    }
+    case 'video_edit': {
+      const id = await editOrExtendVideo(p as any);
+      await enqueue('video_step', { assetId: id }, { ...ctx, runAt: new Date(Date.now() + 40000), maxAttempts: 2 });
+      return { id };
+    }
+    case 'redo_scene': {
+      await redoScene(p.assetId, p.index, p.motion);
+      await enqueue('video_step', { assetId: p.assetId }, { ...ctx, runAt: new Date(Date.now() + 45000), maxAttempts: 2 });
+      return { ok: true };
+    }
     case 'video_step': {
       if (job.attempts === 1) await usage(job.org_id, 'video');
-      if ((p.polls ?? 0) > 60) throw new Error('O vídeo demorou mais de 30 minutos');
+      if ((p.polls ?? 0) > 120) throw new Error('O vídeo demorou demasiado (mais de 40 minutos)');
       const r = await advanceVideo(p.assetId);
       if (r.retryInSec) await enqueue('video_step', { assetId: p.assetId, polls: (p.polls ?? 0) + 1 }, { ...ctx, runAt: new Date(Date.now() + r.retryInSec * 1000), maxAttempts: 2 });
       return r;
