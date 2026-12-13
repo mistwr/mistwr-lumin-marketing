@@ -43,6 +43,8 @@ export async function tick() {
     if (t.hour === 7 && (await once('report', b.id, `daily:${t.date}`, { kind: 'daily' }))) queued++;
     if (t.hour === 7 && t.dow === 1 && (await once('report', b.id, `weekly:${t.date}`, { kind: 'weekly' }))) queued++;
     if (t.hour === 7 && t.day === 1 && (await once('report', b.id, `monthly:${t.date}`, { kind: 'monthly' }))) queued++;
+    // 3b) agente de anúncios às 8h (depois das métricas)
+    if (ap.ads?.enabled && t.hour === 8 && (await once('ads_loop', b.id, `ads:${t.date}`))) queued++;
     // 4) concorrentes: atualiza à segunda às 5h
     if (t.hour === 5 && t.dow === 1) {
       const { data: comps } = await db().from('competitors').select('id').eq('brand_id', b.id);

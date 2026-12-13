@@ -45,7 +45,7 @@ export async function researchKeywords(brandId: string) {
     for (const ch of ['como', 'melhor', 'preço', 'onde']) (await googleSuggest(`${ch} ${s}`, hl)).forEach((k) => all.add(k));
   }
   const vols = await dataForSeoVolumes([...all], lang);
-  const out = await askJSON({
+  const out = await askJSON({ skills: ['ai-seo', 'content-strategy'],
     schema: z.object({ keywords: z.array(z.object({ keyword: z.string(), cluster: z.string(), intent: z.enum(['informacional', 'comercial', 'transacional', 'local']), priority: z.number().min(1).max(3) })) }),
     system: 'És especialista em SEO para pequenos negócios. Escolhes keywords com intenção clara e hipótese real de ranking (cauda longa).',
     user: `${brandContext(brand)}\n\nKEYWORDS REAIS DO GOOGLE (com volume quando conhecido):\n${[...all].map((k) => `${k}${vols.get(k) ? ` [${vols.get(k)}/mês]` : ''}`).join('\n')}\n\nEscolhe as 30 melhores para esta marca, agrupa em clusters e dá prioridade 1 (alta) a 3. Podes acrescentar algumas óbvias que faltem. Devolve {"keywords":[{keyword, cluster, intent, priority}]}`,
@@ -82,7 +82,7 @@ export async function createBlogPost(opts: { brandId: string; method: BlogMethod
   let source = '';
   if (opts.sourceUrl) { const p = await pageText(opts.sourceUrl); source = `${p.title}\n${p.text}`; }
   const lang = opts.language ?? parent?.language ?? brand.languages?.[0] ?? 'pt-PT';
-  const p = await askJSON({
+  const p = await askJSON({ skills: ['copywriting', 'ai-seo'],
     model: SMART_MODEL,
     schema: Post,
     system: 'És redator SEO sénior. Escreves artigos úteis, originais, com experiência prática (E-E-A-T), escaneáveis, sem enchimento. A keyword aparece no título, no primeiro parágrafo, num H2 e na meta description.',

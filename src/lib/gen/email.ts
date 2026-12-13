@@ -107,7 +107,7 @@ export async function createEmails(opts: {
     ].filter(Boolean).join('\n\n'),
   }];
   if (opts.screenshotUrl) content.push({ type: 'image_url', image_url: { url: opts.screenshotUrl } });
-  const out = await askJSON({ schema: z.object({ emails: z.array(EmailJ) }), system: 'És especialista em email marketing para pequenos negócios: taxas de abertura altas, texto claro, um único objetivo por email.', user: content });
+  const out = await askJSON({ skills: ['emails', 'copywriting'], schema: z.object({ emails: z.array(EmailJ) }), system: 'És especialista em email marketing para pequenos negócios: taxas de abertura altas, texto claro, um único objetivo por email.', user: content });
 
   const rows = out.emails.slice(0, n).map((e, i) => {
     const layout = opts.layout ?? LAYOUTS[(i + (opts.method === 'swipe' ? i : 0)) % LAYOUTS.length];

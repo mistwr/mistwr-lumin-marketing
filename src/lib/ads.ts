@@ -86,7 +86,7 @@ export async function adviseBudget(brand: Brand) {
     const spend = rows.reduce((s, r) => s + Number(r.spend), 0), clicks = rows.reduce((s, r) => s + r.clicks, 0), impr = rows.reduce((s, r) => s + r.impressions, 0), conv = rows.reduce((s, r) => s + r.conversions, 0);
     return { ...c, spend, clicks, impressions: impr, conversions: conv, ctr: impr ? clicks / impr : 0, cpc: clicks ? spend / clicks : null, cpa: conv ? spend / conv : null };
   });
-  return askJSON({
+  return askJSON({ skills: ['ads'],
     schema: z.object({ advice: z.array(z.object({ campaign_id: z.string(), action: z.enum(['aumentar', 'manter', 'reduzir', 'pausar', 'trocar_criativo']), new_daily_budget: z.number().nullable(), reason: z.string() })) }),
     system: 'És gestor de media paga. Recomendas mudanças de orçamento prudentes (máx. +30% por vez) com base em dados de 14 dias.',
     user: `${brandContext(brand)}\n\nCAMPANHAS (14 dias): ${JSON.stringify(agg)}\nDevolve {"advice":[{campaign_id, action, new_daily_budget, reason}]}`,

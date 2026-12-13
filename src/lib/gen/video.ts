@@ -123,7 +123,7 @@ export async function createVideoAsset(opts: {
     ? `Estilo UGC: uma pessoa real (${opts.actor || 'adulto simpático, 25-40 anos'}) a falar para a câmara do telemóvel, luz natural, casa real, segura o produto. A voz é dela, na primeira pessoa.`
     : 'Estilo anúncio curto para Reels/TikTok: gancho nos 2 primeiros segundos, movimento de câmara dinâmico, produto em destaque.';
 
-  const s = await askJSON({
+  const s = await askJSON({ skills: ['ad-creative', 'video'],
     schema: Script,
     system: 'És realizador de anúncios curtos de performance para Reels e TikTok. Roteiros curtos, gancho forte, uma única cena contínua (o modelo de vídeo gera 5-10s).',
     user: [

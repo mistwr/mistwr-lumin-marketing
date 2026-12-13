@@ -108,7 +108,7 @@ export async function buildReport(brandId: string, kind: 'daily' | 'weekly' | 'm
   const { count: made } = await db().from('assets').select('id', { count: 'exact', head: true }).eq('brand_id', brandId).gte('created_at', since);
   const { count: published } = await db().from('calendar').select('id', { count: 'exact', head: true }).eq('brand_id', brandId).eq('status', 'published').gte('scheduled_at', since);
   const budget = await adviseBudget(brand as Brand).catch(() => ({ advice: [] }));
-  const report = await askJSON({
+  const report = await askJSON({ skills: ['analytics', 'ads'],
     schema: Report,
     system: 'És o analista de marketing do cliente. Explicas resultados em linguagem simples, com números, e dizes exatamente o que fazer a seguir.',
     user: `${brandContext(brand as Brand)}\n\nPERÍODO: últimos ${days} dia(s)\nCONTEÚDOS CRIADOS: ${made ?? 0}\nPUBLICADOS: ${published ?? 0}\nMÉTRICAS: ${JSON.stringify(m ?? []).slice(0, 9000)}\nRECOMENDAÇÕES DE ORÇAMENTO: ${JSON.stringify(budget.advice)}\n\nDevolve {headline, summary, kpis, top_posts, recommendations, next_content}. Se não houver métricas, diz o que ligar/publicar para começar a medir.`,

@@ -2,6 +2,7 @@ import { handle, body, need, requireBrand, kick, HttpError } from '@/lib/api';
 import { requireUser } from '@/lib/auth';
 import { db } from '@/lib/supabase/admin';
 import { enqueue, drain } from '@/lib/jobs';
+import { resolveDecision } from '@/lib/adsLoop';
 import { relayoutEmail, sendEmail, type Layout, type Theme } from '@/lib/gen/email';
 
 export const maxDuration = 60;
@@ -23,6 +24,8 @@ export const POST = handle(async (req: Request) => {
     case 'keywords': await enqueue('research_keywords', {}, ctx); break;
     case 'autopilot_now': await enqueue('nightly', { force: true }, ctx); await enqueue('schedule', {}, { ...ctx, runAt: new Date(Date.now() + 15 * 60000) }); break;
     case 'schedule': await enqueue('schedule', {}, ctx); break;
+    case 'ads_loop_now': await enqueue('metrics', {}, ctx); await enqueue('ads_loop', { force: true }, { ...ctx, runAt: new Date(Date.now() + 3 * 60000) }); break;
+    case 'decision': return resolveDecision(brand.id, need(b.id, 'id'), !!b.approve);
     case 'email_layout': await relayoutEmail(need(b.assetId, 'assetId'), b.layout as Layout, b.theme as Theme); return { ok: true };
     case 'email_send': {
       const { data: ch } = await db().from('channels').select('account_id').eq('brand_id', brand.id).eq('provider', 'resend').limit(1).maybeSingle();
