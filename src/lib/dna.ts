@@ -59,7 +59,7 @@ export async function scanBrand(brandId: string) {
     else if (site.logoSvg) logoUrl = await upload(`${brandId}/logo-${rid()}.svg`, Buffer.from(site.logoSvg), 'image/svg+xml');
   } catch { logoUrl = site.logo; }
 
-  const dna = await askJSON({
+  const dna = await askJSON({ skills: ['product-marketing', 'customer-research'],
     model: SMART_MODEL,
     schema: DNA,
     system: 'És um estratega de marca sénior. Analisas o site de um negócio e devolves o Brand DNA em JSON, escrito na língua do site. Sê específico: nada de frases genéricas.',
@@ -126,7 +126,7 @@ export async function auditBrand(brandId: string) {
   const { data: b } = await db().from('brands').select('*').eq('id', brandId).single();
   const { data: comp } = await db().from('competitor_ads').select('page_name, body, days_running').eq('brand_id', brandId).order('days_running', { ascending: false }).limit(15);
   const { data: prods } = await db().from('products').select('name, price').eq('brand_id', brandId).limit(15);
-  const audit = await askJSON({
+  const audit = await askJSON({ skills: ['marketing-plan', 'offers', 'cro'],
     model: SMART_MODEL,
     schema: AUDIT,
     system: 'És diretor de marketing de uma agência. Fazes a auditoria e o plano mensal para um pequeno negócio sem equipa de marketing. Sê concreto, prático e na língua da marca.',

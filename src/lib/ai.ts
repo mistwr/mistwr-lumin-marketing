@@ -1,5 +1,6 @@
 import OpenAI, { toFile } from 'openai';
 import { z } from 'zod';
+import { withSkills, type SkillName } from './skills';
 
 let client: OpenAI | null = null;
 export const ai = () => (client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY }));
@@ -17,14 +18,18 @@ export async function askJSON<T>(opts: {
   user: Content;
   schema: z.ZodType<T>;
   model?: string;
+  /** Skills de marketing a carregar (ver /skills). */
+  skills?: SkillName[];
+  lang?: string;
 }): Promise<T> {
   let last: unknown;
+  const system = withSkills(opts.system, opts.skills, { lang: opts.lang });
   for (let i = 0; i < 2; i++) {
     const res = await ai().chat.completions.create({
       model: opts.model ?? TEXT_MODEL,
       response_format: { type: 'json_object' },
       messages: [
-        { role: 'system', content: opts.system + '\nResponde APENAS com um objeto JSON válido.' },
+        { role: 'system', content: system + '\nResponde APENAS com um objeto JSON válido.' },
         { role: 'user', content: opts.user },
       ],
     });
@@ -38,10 +43,10 @@ export async function askJSON<T>(opts: {
   throw new Error('A IA devolveu JSON inválido: ' + String(last));
 }
 
-export async function askText(system: string, user: Content, model = TEXT_MODEL) {
+export async function askText(system: string, user: Content, model = TEXT_MODEL, skills: SkillName[] = [], lang?: string) {
   const res = await ai().chat.completions.create({
     model,
-    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    messages: [{ role: 'system', content: withSkills(system, skills, { lang }) }, { role: 'user', content: user }],
   });
   return res.choices[0]?.message?.content?.trim() ?? '';
 }

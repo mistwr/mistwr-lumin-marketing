@@ -37,7 +37,7 @@ export async function createStoryAd(opts: {
   const product = opts.productId ? (await db().from('products').select('*').eq('id', opts.productId).single()).data as Product : null;
   const lang = opts.language ?? brand.languages?.[0] ?? 'pt-PT';
   const n = Math.max(2, Math.min(8, opts.scenes ?? 4));
-  const b = await askJSON({
+  const b = await askJSON({ skills: ['ad-creative', 'video', 'marketing-psychology'],
     schema: Board,
     system: 'És realizador de anúncios de performance. Escreves anúncios curtos em várias cenas, com o mesmo protagonista do princípio ao fim: gancho na cena 1, problema, produto como solução, prova e CTA na última cena.',
     user: [

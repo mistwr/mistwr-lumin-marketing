@@ -8,6 +8,16 @@ export interface Autopilot {
   video_share: number;
   channels: string[]; // channel ids
   post_hours: number[];
+  ads?: Partial<AdsAutopilot>;
+}
+
+export interface AdsAutopilot {
+  enabled: boolean;
+  max_daily_total: number;
+  max_step_pct: number;
+  auto_scale: boolean;
+  auto_pause: boolean;
+  auto_creatives: boolean;
 }
 
 export interface Brand {

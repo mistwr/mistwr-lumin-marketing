@@ -1,14 +1,19 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { api, Badge, Button, Card, Field, Input, PageHead, Textarea, useAction, useFetch } from '@/components/ui';
+import { api, Badge, Button, Card, Field, Input, PageHead, Textarea, fmtDate, useAction, useFetch } from '@/components/ui';
 
 const DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+type Decision = { id: string; action: string; old_budget: number | null; new_budget: number | null; reason: string; status: string; error: string | null; created_at: string; ad_campaigns: { name: string } | null };
+const ADS0 = { enabled: false, max_daily_total: 20, max_step_pct: 30, auto_scale: false, auto_pause: true, auto_creatives: true };
+const TONE: Record<string, 'ok' | 'warn' | 'bad' | 'mute'> = { applied: 'ok', pending: 'warn', failed: 'bad', rejected: 'mute', skipped: 'mute' };
+const LABEL: Record<string, string> = { applied: 'aplicado', pending: 'à espera de ti', failed: 'erro', rejected: 'recusado', skipped: 'sem ação' };
 type Task = { id: string; name: string; instruction: string; cron_days: number[]; hour: number; active: boolean; last_run_at: string | null };
 
 export default function Autopilot() {
   const { data } = useFetch<any>('/api/brand-current');
   const { data: ch } = useFetch<{ channels: { id: string; provider: string; name: string }[] }>('/api/channels');
   const { data: tasks, reload } = useFetch<{ tasks: Task[] }>('/api/brand-current?part=tasks');
+  const { data: dec, reload: reloadDec } = useFetch<{ decisions: Decision[] }>('/api/brand-current?part=decisions');
   const [ap, setAp] = useState<any>(null);
   const [t, setT] = useState({ name: '', instruction: '', days: [1], hour: 8 });
   const { busy, run } = useAction();
@@ -49,6 +54,55 @@ export default function Autopilot() {
           Publicar sem aprovação <span className="text-mute">(não recomendado: o swipe dá-te controlo e ensina a IA)</span>
         </label>
         <Button busy={busy} onClick={() => save()}>Guardar</Button>
+      </Card>
+
+      <Card className="space-y-5">
+        {(() => {
+          const ads = { ...ADS0, ...(ap.ads ?? {}) };
+          const setAds = (patch: Partial<typeof ADS0>) => setAp({ ...ap, ads: { ...ads, ...patch } });
+          const box = (k: 'auto_scale' | 'auto_pause' | 'auto_creatives', label: string, hint: string) => (
+            <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={!!ads[k]} onChange={(e) => setAds({ [k]: e.target.checked })} className="w-5 h-5 mt-0.5 accent-[#a0ffb8]" /><span>{label} <span className="text-mute">{hint}</span></span></label>
+          );
+          return (<>
+            <div className="flex items-center justify-between gap-3">
+              <div><div className="display text-lg">Agente de anúncios</div><p className="text-sm text-mute">Todos os dias às 8h lê os resultados da Meta, decide e ajusta orçamentos dentro dos teus limites. Lançar campanhas novas continua a precisar do teu OK.</p></div>
+              <button onClick={() => { const n = { ...ap, ads: { ...ads, enabled: !ads.enabled } }; setAp(n); save(n); }} className={`shrink-0 w-16 h-9 rounded-full p-1 transition ${ads.enabled ? 'bg-lumin' : 'bg-panel2 border border-line'}`}>
+                <span className={`block w-7 h-7 rounded-full bg-ink transition ${ads.enabled ? 'translate-x-7' : ''}`} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Teto diário total (€)" hint="Soma de todas as campanhas ativas"><Input type="number" min={1} value={ads.max_daily_total} onChange={(e) => setAds({ max_daily_total: Number(e.target.value) })} /></Field>
+              <Field label="Subida máx. por dia (%)"><Input type="number" min={5} max={100} value={ads.max_step_pct} onChange={(e) => setAds({ max_step_pct: Number(e.target.value) })} /></Field>
+            </div>
+            <div className="space-y-2">
+              {box('auto_pause', 'Pausar/reduzir sozinho', '(corta o que está a queimar dinheiro)')}
+              {box('auto_scale', 'Escalar sozinho', '(sobe orçamento dos vencedores, sempre abaixo do teto)')}
+              {box('auto_creatives', 'Criar criativos novos', '(quando um anúncio cansa, gera ideias novas para o swipe)')}
+            </div>
+            <div className="flex gap-2">
+              <Button busy={busy} onClick={() => save()}>Guardar</Button>
+              <Button variant="soft" busy={busy} onClick={() => run(() => api('/api/actions', { body: { action: 'ads_loop_now' } }), 'Métricas a sincronizar; o agente decide daqui a ~3 min')}>Correr agora</Button>
+            </div>
+            <div className="space-y-2">
+              {!(dec?.decisions ?? []).length && <p className="text-sm text-mute">Ainda sem decisões.</p>}
+              {(dec?.decisions ?? []).map((d) => (
+                <div key={d.id} className="border border-line rounded-xl p-3 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium flex-1 min-w-[140px]">{d.ad_campaigns?.name ?? 'Campanha'} · {d.action.replace('_', ' ')}{d.new_budget != null && d.old_budget != null && d.new_budget !== d.old_budget ? ` ${d.old_budget}€ → ${d.new_budget}€` : ''}</span>
+                    <Badge tone={TONE[d.status]}>{LABEL[d.status] ?? d.status}</Badge>
+                  </div>
+                  <div className="text-xs text-mute">{fmtDate(d.created_at)} · {d.error ?? d.reason}</div>
+                  {d.status === 'pending' && (
+                    <div className="flex gap-2 pt-1">
+                      <Button busy={busy} onClick={() => run(() => api('/api/actions', { body: { action: 'decision', id: d.id, approve: true } }), 'Aplicado').then(reloadDec)}>Aprovar</Button>
+                      <Button variant="ghost" busy={busy} onClick={() => run(() => api('/api/actions', { body: { action: 'decision', id: d.id, approve: false } }), 'Recusado').then(reloadDec)}>Recusar</Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>);
+        })()}
       </Card>
 
       <Card className="space-y-4">

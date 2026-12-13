@@ -85,7 +85,7 @@ export async function concepts(opts: {
     ].filter(Boolean).join('\n\n'),
   }];
   if (opts.ref?.image_url) parts.push({ type: 'image_url', image_url: { url: opts.ref.image_url } });
-  const out = await askJSON({ system: SYSTEM, user: parts, schema: Concept });
+  const out = await askJSON({ skills: ['ad-creative', 'copywriting', 'marketing-psychology'], system: SYSTEM, user: parts, schema: Concept });
   return out.concepts.slice(0, opts.n);
 }
 
@@ -208,7 +208,7 @@ export async function createCarousel(opts: { brandId: string; topic: string; sli
     slides: z.array(z.object({ text: z.string(), image_prompt: z.string() })),
   });
   const lang = opts.language ?? brand.languages?.[0] ?? 'pt-PT';
-  const c = await askJSON({
+  const c = await askJSON({ skills: ['ad-creative', 'copywriting'],
     schema: C,
     system: SYSTEM,
     user: `${brandContext(brand)}\n\nCria um carrossel de ${opts.slides} slides sobre: ${opts.topic}.\n${ref ? `Estrutura: ${ref.blueprint}` : 'Slide 1 = gancho forte; meio = valor; último = CTA.'}\nLíngua: ${lang}. Formato: ${ASPECT_TXT[opts.aspect]}.\nDevolve {title, caption, hashtags, style, slides:[{text (texto curto do slide), image_prompt (inglês, inclui o texto entre aspas e o estilo comum)}]}`,

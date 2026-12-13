@@ -15,6 +15,8 @@ export const GET = handle(async (req: Request) => {
     }
     case 'keywords': return { keywords: (await db().from('seo_keywords').select('*').eq('brand_id', brand.id).order('priority').order('cluster')).data ?? [] };
     case 'reports': return { reports: (await db().from('reports').select('*').eq('brand_id', brand.id).order('created_at', { ascending: false }).limit(30)).data ?? [] };
+    case 'decisions': return { decisions: (await db().from('ad_decisions').select('*, ad_campaigns(name)').eq('brand_id', brand.id).order('created_at', { ascending: false }).limit(40)).data ?? [] };
+    case 'skills': return { skills: (await import('@/lib/skills')).listSkills() };
     case 'tasks': return { tasks: (await db().from('scheduled_tasks').select('*').eq('brand_id', brand.id).order('created_at')).data ?? [] };
     case 'metrics': {
       const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);

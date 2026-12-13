@@ -57,3 +57,23 @@ Sem Netlify (por exemplo localmente), o botão **Canais & conta → Processar ag
 ## Custos variáveis (estimativa)
 
 O texto custa cêntimos. O grosso é a imagem (`OPENAI_IMAGE_QUALITY=medium` é o equilíbrio) e o vídeo. Wan 2.2 no fal.ai: imagem/texto → vídeo ~0,04–0,08 $ por segundo (480p–720p); UGC speech-to-video ~0,10–0,20 $ por segundo. O Wan é Apache 2.0: no futuro dá para correr no teu próprio GPU e o custo de vídeo cai para zero. Com um lote de 12 ideias por noite, o custo de cada cliente depende sobretudo de quantas imagens e vídeos geras. Confirma os preços atuais nas páginas da OpenAI e do fal.ai.
+
+## Skills de marketing (cérebro da IA)
+
+A pasta `skills/` tem 54 skills: as 53 da [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) (MIT) + `lumin-pt` (regras para Portugal).
+Cada geração carrega as skills certas automaticamente: anúncios → `ad-creative` + `copywriting` + `marketing-psychology`, emails → `emails`, blog → `ai-seo`, orçamento → `ads`, relatórios → `analytics`, auditoria → `marketing-plan` + `offers` + `cro`.
+
+- Para mudar ou acrescentar uma skill: edita/cria `skills/<nome>/SKILL.md`. O build (`npm run prebuild`) regenera `src/lib/skills.generated.ts`.
+- Nos prompts: `askJSON({ skills: ['copywriting'], ... })`.
+
+## Agente de anúncios (piloto automático com cartão)
+
+Em **Piloto automático → Agente de anúncios**. Todos os dias às 8h:
+métricas Meta (14 dias) → decisão com a skill `ads` → aplica só dentro dos limites → regista em `ad_decisions`.
+
+- **Teto diário total** (€): nunca é ultrapassado.
+- **Subida máx. por dia** (%): escala aos poucos.
+- Pausar/reduzir, escalar e criar criativos novos podem ser automáticos ou ficar "à espera de ti" (Aprovar/Recusar no telemóvel).
+- Lançar campanhas novas **continua a exigir o teu OK** (são criadas em pausa).
+
+Antes de usar: corre `supabase/migrations/0003_ads_autopilot.sql` no SQL Editor do Supabase.

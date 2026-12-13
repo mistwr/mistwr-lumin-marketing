@@ -11,11 +11,12 @@ import { launchMetaCampaign } from './ads';
 import { syncMetrics, buildReport } from './metrics';
 import { nightlyBatch, autoSchedule } from './autopilot';
 import { runInstruction } from './chat';
+import { adsLoop } from './adsLoop';
 
 export type JobType =
   | 'scan' | 'audit' | 'gen_images' | 'render_image' | 'gen_carousel' | 'render_slide' | 'variations' | 'translate_image'
   | 'gen_video' | 'gen_story' | 'video_edit' | 'redo_scene' | 'video_step' | 'gen_email' | 'email_hero' | 'gen_blog' | 'blog_cover' | 'research_keywords'
-  | 'sync_competitor' | 'publish' | 'launch_campaign' | 'metrics' | 'report' | 'nightly' | 'schedule' | 'task';
+  | 'sync_competitor' | 'publish' | 'launch_campaign' | 'metrics' | 'report' | 'nightly' | 'schedule' | 'task' | 'ads_loop';
 
 export interface Job { id: string; org_id: string | null; brand_id: string | null; type: JobType; payload: any; attempts: number; max_attempts: number }
 
@@ -125,6 +126,7 @@ async function run(job: Job): Promise<unknown> {
     case 'publish': return publishSlot(p.calendarId);
     case 'launch_campaign': return launchMetaCampaign(p.campaignId);
     case 'metrics': return syncMetrics(b);
+    case 'ads_loop': return adsLoop(b, !!p.force);
     case 'report': return buildReport(b, p.kind ?? 'weekly');
     case 'nightly': {
       const r = await nightlyBatch(b, !!p.force);
